@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Daily Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1917;
+    --text-muted: #6b6860;
+    --text-faint: #a09e99;
+    --accent: #2d2d2a;
+    --radius: 8px;
+    --radius-lg: 12px;
+
+    --c-pea-bg: #e8e5fc; --c-pea: #3c3489;
+    --c-peasb-bg: #d4f0e4; --c-peasb: #085041;
+    --c-lc-bg: #ede9ff; --c-lc: #534ab7;
+    --c-lct-bg: #c8c2f0; --c-lct: #26215c;
+    --c-mgmt-bg: #d6e9f9; --c-mgmt: #0c447c;
+    --c-train-bg: #ddf0c0; --c-train: #27500a;
+    --c-lunch-bg: #fde8b0; --c-lunch: #633806;
+    --c-break-bg: #fad6e4; --c-break: #72243e;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 12px; }
+
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+
+  h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
+
+  .day-tabs {
+    display: flex; gap: 4px;
+    background: var(--surface2);
+    padding: 4px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .day-tab {
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .day-tab:hover { color: var(--text); background: rgba(0,0,0,0.04); }
+  .day-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .main { padding: 1.5rem 2rem 3rem; max-width: 1400px; margin: 0 auto; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+  .leg {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+  }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); }
+
+  table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 11.5px; }
+
+  thead th {
+    background: var(--surface2);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-strong);
+    border-right: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+    position: sticky; top: 57px; z-index: 10;
+  }
+  thead th:first-child { min-width: 90px; color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: 11px; }
+  thead th:not(:first-child) { min-width: 80px; text-align: center; }
+  thead th:last-child { border-right: none; }
+
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,0,0,0.015); }
+
+  td {
+    padding: 1px 4px;
+    height: 24px;
+    border-right: 1px solid var(--border);
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  td:last-child { border-right: none; }
+
+  td.time-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    padding-left: 10px;
+    background: var(--surface);
+  }
+  td.time-cell.hour-mark {
+    color: var(--text-muted);
+    font-weight: 500;
+    background: var(--surface2);
+    border-top: 1px solid var(--border-strong);
+  }
+  tr.hour-row td { border-top: 1px solid var(--border-strong); }
+
+  td.task-cell { text-align: center; }
+  td.block-start { border-radius: 5px 5px 0 0; font-size: 10px; font-weight: 600; padding-top: 3px; text-align: center; }
+  td.block-mid   { border-top: none !important; text-align: center; }
+  td.block-end   { border-radius: 0 0 5px 5px; border-top: none !important; text-align: center; }
+  td.block-single { border-radius: 5px; font-size: 10px; font-weight: 600; text-align: center; }
+
+  .watermark {
+    text-align: center;
+    margin-top: 2rem;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 700px) {
+    header { padding: 0.75rem 1rem; flex-wrap: wrap; }
+    .main { padding: 1rem; }
+    .day-tabs { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">
+      <svg viewBox="0 0 18 18"><rect x="2" y="2" width="14" height="14" rx="2"/><line x1="2" y1="6" x2="16" y2="6"/><line x1="6" y1="2" x2="6" y2="16"/></svg>
+    </div>
+    <div>
+      <h1>Team Daily Planner</h1>
+      <div class="subtitle">9:00 am – 5:30 pm &nbsp;·&nbsp; 15-minute slots</div>
+    </div>
+  </div>
+  <div class="day-tabs">
+    <button class="day-tab active" data-day="Mon">Monday</button>
+    <button class="day-tab" data-day="Tue">Tuesday</button>
+    <button class="day-tab" data-day="Wed">Wednesday</button>
+    <button class="day-tab" data-day="Thu">Thursday</button>
+    <button class="day-tab" data-day="Fri">Friday</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:var(--c-pea-bg);border:1px solid var(--c-pea);opacity:0.9"></div>PEA calls</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-peasb-bg);border:1px solid var(--c-peasb);opacity:0.9"></div>PEA+SB calls</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-lc-bg);border:1px solid var(--c-lc);opacity:0.9"></div>Live chat cover</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-lct-bg);border:1px solid var(--c-lct);opacity:0.9"></div>LC training</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-mgmt-bg);border:1px solid var(--c-mgmt);opacity:0.9"></div>Management</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-train-bg);border:1px solid var(--c-train);opacity:0.9"></div>Training</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-lunch-bg);border:1px solid var(--c-lunch);opacity:0.9"></div>Lunch</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--c-break-bg);border:1px solid var(--c-break);opacity:0.9"></div>Break</div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="plannerTable"></table>
+  </div>
+
+  <div class="watermark">Team planner · view only</div>
+</div>
+
+<script>
+const STAFF = ['Dean','Danny','Tia','Lucie','Paul','Olivia','Beth','Helcio','Malcolm'];
+const DAYS  = ['Mon','Tue','Wed','Thu','Fri'];
+
+const TASKS = {
+  PEA:  { label:'PEA calls',    bg:'var(--c-pea-bg)',   color:'var(--c-pea)'   },
+  PEASB:{ label:'PEA+SB calls', bg:'var(--c-peasb-bg)', color:'var(--c-peasb)' },
+  LC:   { label:'Live chat',    bg:'var(--c-lc-bg)',    color:'var(--c-lc)'    },
+  LCT:  { label:'LC training',  bg:'var(--c-lct-bg)',   color:'var(--c-lct)'   },
+  MGMT: { label:'Management',   bg:'var(--c-mgmt-bg)',  color:'var(--c-mgmt)'  },
+  TRAIN:{ label:'Training',     bg:'var(--c-train-bg)', color:'var(--c-train)' },
+  LUNCH:{ label:'Lunch',        bg:'var(--c-lunch-bg)', color:'var(--c-lunch)' },
+  BREAK:{ label:'Break',        bg:'var(--c-break-bg)', color:'var(--c-break)' },
+  EMPTY:{ label:'',             bg:'transparent',       color:'transparent'    },
+};
+
+function makeSlots() {
+  const s = []; let h = 9, m = 0;
+  while (!(h === 17 && m === 30)) {
+    const nh = m === 45 ? h+1 : h, nm = m === 45 ? 0 : m+15;
+    s.push({ h, m, label: `${h}:${m===0?'00':m} – ${nh}:${nm===0?'00':nm}` });
+    m += 15; if (m >= 60) { m = 0; h++; }
+  }
+  return s;
+}
+const SLOTS = makeSlots();
+const N = SLOTS.length;
+
+function si(h,m){ return SLOTS.findIndex(s=>s.h===h&&s.m===m); }
+function fill(g,name,sh,sm,eh,em,task){
+  let i=si(sh,sm);
+  while(i>=0&&i<N){const s=SLOTS[i];if(s.h>eh||(s.h===eh&&s.m>=em))break;g[name][i]=task;i++;}
+}
+function s1(g,name,h,m,task){ const i=si(h,m); if(i>=0) g[name][i]=task; }
+
+function buildDay(day) {
+  const g = {};
+  STAFF.forEach(s => g[s] = Array(N).fill('EMPTY'));
+
+  fill(g,'Helcio',9,0,17,30,'TRAIN');
+  fill(g,'Malcolm',9,0,17,30,'TRAIN');
+
+  ['Tia','Olivia'].forEach(p => {
+    fill(g,p,9,0,10,30,'LCT'); s1(g,p,10,30,'BREAK');
+    fill(g,p,10,45,12,30,'LCT');
+    fill(g,p,12,30,13,30,'LUNCH');
+    fill(g,p,13,30,15,30,'LCT'); s1(g,p,15,30,'BREAK');
+    fill(g,p,15,45,17,30,'LCT');
+  });
+
+  if (day==='Mon') {
+    fill(g,'Dean',9,0,10,0,'PEA'); s1(g,'Dean',10,0,'BREAK');
+    fill(g,'Dean',10,15,12,0,'PEA'); fill(g,'Dean',12,0,13,0,'LUNCH');
+    fill(g,'Dean',13,0,15,15,'PEASB'); s1(g,'Dean',15,15,'BREAK');
+    fill(g,'Dean',15,30,17,30,'PEASB');
+
+    fill(g,'Danny',9,0,11,0,'PEASB'); s1(g,'Danny',11,0,'BREAK');
+    fill(g,'Danny',11,15,13,0,'PEASB'); fill(g,'Danny',13,0,14,0,'LUNCH');
+    fill(g,'Danny',14,0,15,30,'LC'); s1(g,'Danny',15,30,'BREAK');
+    fill(g,'Danny',15,45,17,30,'PEASB');
+
+    fill(g,'Lucie',9,0,10,15,'PEASB'); s1(g,'Lucie',10,15,'BREAK');
+    fill(g,'Lucie',10,30,12,0,'PEASB'); fill(g,'Lucie',12,0,13,0,'LUNCH');
+    fill(g,'Lucie',13,0,15,15,'PEA'); s1(g,'Lucie',15,15,'BREAK');
+    fill(g,'Lucie',15,30,17,30,'LC');
+
+    fill(g,'Paul',9,0,11,15,'LC'); s1(g,'Paul',11,15,'BREAK');
+    fill(g,'Paul',11,30,13,30,'LC'); fill(g,'Paul',13,30,14,30,'LUNCH');
+    fill(g,'Paul',14,30,15,30,'PEASB'); s1(g,'Paul',15,30,'BREAK');
+    fill(g,'Paul',15,45,17,30,'PEASB');
+
+    fill(g,'Beth',9,0,13,0,'MGMT'); fill(g,'Beth',13,0,14,0,'LUNCH');
+    fill(g,'Beth',14,0,15,15,'PEASB'); s1(g,'Beth',15,15,'BREAK');
+    fill(g,'Beth',15,30,17,30,'PEA');
+  }
+  else if (day==='Tue') {
+    fill(g,'Lucie',9,0,10,0,'PEA'); s1(g,'Lucie',10,0,'BREAK');
+    fill(g,'Lucie',10,15,12,0,'PEA'); fill(g,'Lucie',12,0,13,0,'LUNCH');
+    fill(g,'Lucie',13,0,15,15,'PEASB'); s1(g,'Lucie',15,15,'BREAK');
+    fill(g,'Lucie',15,30,17,30,'PEASB');
+
+    fill(g,'Dean',9,0,10,30,'PEASB'); s1(g,'Dean',10,30,'BREAK');
+    fill(g,'Dean',10,45,12,0,'PEASB'); fill(g,'Dean',12,0,13,0,'LUNCH');
+    fill(g,'Dean',13,0,15,15,'PEA'); s1(g,'Dean',15,15,'BREAK');
+    fill(g,'Dean',15,30,17,30,'LC');
+
+    fill(g,'Danny',9,0,11,0,'LC'); s1(g,'Danny',11,0,'BREAK');
+    fill(g,'Danny',11,15,13,0,'LC'); fill(g,'Danny',13,0,14,0,'LUNCH');
+    fill(g,'Danny',14,0,15,30,'PEASB'); s1(g,'Danny',15,30,'BREAK');
+    fill(g,'Danny',15,45,17,30,'PEASB');
+
+    fill(g,'Paul',9,0,11,15,'PEASB'); s1(g,'Paul',11,15,'BREAK');
+    fill(g,'Paul',11,30,13,30,'LC'); fill(g,'Paul',13,30,14,30,'LUNCH');
+    fill(g,'Paul',14,30,15,30,'PEASB'); s1(g,'Paul',15,30,'BREAK');
+    fill(g,'Paul',15,45,17,30,'PEASB');
+
+    fill(g,'Beth',9,0,13,0,'MGMT'); fill(g,'Beth',13,0,14,0,'LUNCH');
+    fill(g,'Beth',14,0,15,15,'PEASB'); s1(g,'Beth',15,15,'BREAK');
+    fill(g,'Beth',15,30,17,30,'PEA');
+  }
+  else if (day==='Wed') {
+    fill(g,'Paul',9,0,10,0,'PEA'); s1(g,'Paul',10,0,'BREAK');
+    fill(g,'Paul',10,15,12,30,'PEA');
+    fill(g,'Paul',12,30,13,30,'LC'); fill(g,'Paul',13,30,14,30,'LUNCH');
+    fill(g,'Paul',14,30,15,30,'PEASB'); s1(g,'Paul',15,30,'BREAK');
+    fill(g,'Paul',15,45,17,30,'PEASB');
+
+    fill(g,'Danny',9,0,11,0,'PEASB'); s1(g,'Danny',11,0,'BREAK');
+    fill(g,'Danny',11,15,12,0,'PEASB'); fill(g,'Danny',12,0,13,0,'LUNCH');
+    fill(g,'Danny',13,0,15,0,'LC'); s1(g,'Danny',15,0,'BREAK');
+    fill(g,'Danny',15,15,17,30,'PEASB');
+
+    fill(g,'Lucie',9,0,10,15,'PEASB'); s1(g,'Lucie',10,15,'BREAK');
+    fill(g,'Lucie',10,30,12,0,'PEASB'); fill(g,'Lucie',12,0,13,0,'LUNCH');
+    fill(g,'Lucie',13,0,15,15,'PEA'); s1(g,'Lucie',15,15,'BREAK');
+    fill(g,'Lucie',15,30,17,30,'PEASB');
+
+    fill(g,'Dean',9,0,10,30,'LC'); s1(g,'Dean',10,30,'BREAK');
+    fill(g,'Dean',10,45,12,0,'LC'); fill(g,'Dean',12,0,13,0,'LUNCH');
+    fill(g,'Dean',13,0,15,15,'PEASB'); s1(g,'Dean',15,15,'BREAK');
+    fill(g,'Dean',15,30,17,30,'LC');
+
+    fill(g,'Beth',9,0,13,0,'MGMT'); fill(g,'Beth',13,0,14,0,'LUNCH');
+    fill(g,'Beth',14,0,15,15,'LC'); s1(g,'Beth',15,15,'BREAK');
+    fill(g,'Beth',15,30,17,30,'PEA');
+  }
+  else if (day==='Thu') {
+    fill(g,'Danny',9,0,10,0,'PEA'); s1(g,'Danny',10,0,'BREAK');
+    fill(g,'Danny',10,15,12,0,'PEA'); fill(g,'Danny',12,0,13,0,'PEASB');
+    fill(g,'Danny',13,0,14,0,'LUNCH');
+    fill(g,'Danny',14,0,15,30,'PEASB'); s1(g,'Danny',15,30,'BREAK');
+    fill(g,'Danny',15,45,17,30,'PEASB');
+
+    fill(g,'Dean',9,0,10,30,'PEASB'); s1(g,'Dean',10,30,'BREAK');
+    fill(g,'Dean',10,45,12,0,'PEASB'); fill(g,'Dean',12,0,13,0,'LUNCH');
+    fill(g,'Dean',13,0,15,15,'PEA'); s1(g,'Dean',15,15,'BREAK');
+    fill(g,'Dean',15,30,17,30,'LC');
+
+    fill(g,'Lucie',9,0,10,15,'LC'); s1(g,'Lucie',10,15,'BREAK');
+    fill(g,'Lucie',10,30,12,0,'LC'); fill(g,'Lucie',12,0,13,0,'LUNCH');
+    fill(g,'Lucie',13,0,15,15,'PEASB'); s1(g,'Lucie',15,15,'BREAK');
+    fill(g,'Lucie',15,30,17,30,'PEA');
+
+    fill(g,'Paul',9,0,11,15,'PEASB'); s1(g,'Paul',11,15,'BREAK');
+    fill(g,'Paul',11,30,13,30,'LC'); fill(g,'Paul',13,30,14,30,'LUNCH');
+    fill(g,'Paul',14,30,15,30,'PEASB'); s1(g,'Paul',15,30,'BREAK');
+    fill(g,'Paul',15,45,17,30,'PEASB');
+
+    fill(g,'Beth',9,0,10,15,'LC'); s1(g,'Beth',10,15,'BREAK');
+    fill(g,'Beth',10,30,12,0,'PEASB'); fill(g,'Beth',12,0,13,0,'LUNCH');
+    fill(g,'Beth',13,0,15,15,'LC'); s1(g,'Beth',15,15,'BREAK');
+    fill(g,'Beth',15,30,17,30,'PEASB');
+  }
+  else if (day==='Fri') {
+    fill(g,'Beth',9,0,10,0,'PEA'); s1(g,'Beth',10,0,'BREAK');
+    fill(g,'Beth',10,15,12,0,'PEA'); fill(g,'Beth',12,0,13,0,'LUNCH');
+    fill(g,'Beth',13,0,15,15,'PEASB'); s1(g,'Beth',15,15,'BREAK');
+    fill(g,'Beth',15,30,17,30,'PEASB');
+
+    fill(g,'Dean',9,0,10,30,'PEASB'); s1(g,'Dean',10,30,'BREAK');
+    fill(g,'Dean',10,45,12,0,'PEASB'); fill(g,'Dean',12,0,13,0,'LUNCH');
+    fill(g,'Dean',13,0,15,15,'PEA'); s1(g,'Dean',15,15,'BREAK');
+    fill(g,'Dean',15,30,17,30,'LC');
+
+    fill(g,'Danny',9,0,11,0,'LC'); s1(g,'Danny',11,0,'BREAK');
+    fill(g,'Danny',11,15,13,0,'PEASB'); fill(g,'Danny',13,0,14,0,'LUNCH');
+    fill(g,'Danny',14,0,15,30,'LC'); s1(g,'Danny',15,30,'BREAK');
+    fill(g,'Danny',15,45,17,30,'PEASB');
+
+    fill(g,'Lucie',9,0,10,15,'PEASB'); s1(g,'Lucie',10,15,'BREAK');
+    fill(g,'Lucie',10,30,12,0,'LC'); fill(g,'Lucie',12,0,13,0,'LUNCH');
+    fill(g,'Lucie',13,0,15,15,'PEASB'); s1(g,'Lucie',15,15,'BREAK');
+    fill(g,'Lucie',15,30,17,30,'PEA');
+
+    fill(g,'Paul',9,0,11,15,'LC'); s1(g,'Paul',11,15,'BREAK');
+    fill(g,'Paul',11,30,13,30,'LC'); fill(g,'Paul',13,30,14,30,'LUNCH');
+    fill(g,'Paul',14,30,15,30,'PEASB'); s1(g,'Paul',15,30,'BREAK');
+    fill(g,'Paul',15,45,17,30,'PEASB');
+  }
+  return g;
+}
+
+const allData = {};
+DAYS.forEach(d => allData[d] = buildDay(d));
+let currentDay = 'Mon';
+
+function renderTable() {
+  const grid = allData[currentDay];
+  const t = document.getElementById('plannerTable');
+  let html = '<thead><tr><th>Time</th>';
+  STAFF.forEach(s => html += `<th>${s}</th>`);
+  html += '</tr></thead><tbody>';
+
+  for (let i = 0; i < N; i++) {
+    const slot = SLOTS[i];
+    const isHour = slot.m === 0;
+    html += `<tr class="${isHour?'hour-row':''}"><td class="time-cell ${isHour?'hour-mark':''}">${slot.label}</td>`;
+    STAFF.forEach(s => {
+      const tk = grid[s][i];
+      const info = TASKS[tk] || TASKS.EMPTY;
+      const prev = i > 0 ? grid[s][i-1] : '';
+      const next = i < N-1 ? grid[s][i+1] : '';
+      const isStart = tk !== prev, isEnd = tk !== next;
+      let cls = 'task-cell';
+      let showLabel = false;
+      if (tk !== 'EMPTY') {
+        if (isStart && isEnd)      { cls = 'block-single'; showLabel = true; }
+        else if (isStart)          { cls = 'block-start';  showLabel = true; }
+        else if (isEnd)            { cls = 'block-end'; }
+        else                       { cls = 'block-mid'; }
+      }
+      const style = tk !== 'EMPTY' ? `background:${info.bg};color:${info.color};` : '';
+      html += `<td class="${cls}" style="${style}" title="${info.label}">${showLabel && tk !== 'EMPTY' ? info.label : ''}</td>`;
+    });
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  t.innerHTML = html;
+}
+
+document.querySelectorAll('.day-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.day-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentDay = btn.dataset.day;
+    renderTable();
+  });
+});
+
+renderTable();
+</script>
+</body>
+</html>
